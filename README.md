@@ -26,7 +26,7 @@ Password for every demo account: **`plantdesk-demo`** (the login page also has o
 | `DEMO` | `admin@demo.plant` | Plant admin | Register equipment in the asset tree |
 | `DEMO` | `viewer@demo.plant` | Viewer | Read-only dashboards |
 
-The live demo runs on a free plan and sleeps when idle, so the first visit can take up to a minute to load.
+The live demo runs on a free plan and sleeps when idle, so the first visit shows a short "starting" page.
 The demo plants reset every night at 03:00 IST, or on the next visit if the app was asleep.
 
 **Stack:** Java 21 · Spring Boot 3.3 · Spring Security 6 · Spring Data JPA · PostgreSQL 16 ·
@@ -65,7 +65,7 @@ export PLANTDESK_TEST_DB_USER=postgres PLANTDESK_TEST_DB_PASSWORD=...
 ./mvnw test
 ```
 
-71 tests. The ones that matter most:
+73 tests. The ones that matter most:
 
 | Test | Proves |
 |---|---|
@@ -197,5 +197,7 @@ On Railway: create a project from this repo (it detects the Dockerfile), add a P
 | `JWT_SECRET` | 32+ random bytes, e.g. `openssl rand -base64 48` |
 | `COOKIE_SECURE` | `true` |
 | `DEMO_ENABLED` | `true` for the public demo |
+| `WAKING_PAGE` | `true` where the app sleeps when idle: shows a "starting" page until it is ready |
+| `JAVA_TOOL_OPTIONS` | on a 0.5 GB plan: `-Xmx210m -Xss512k -XX:MaxMetaspaceSize=170m -XX:ReservedCodeCacheSize=48m -XX:+UseSerialGC -XX:TieredStopAtLevel=1` |
 
 Optional: add Redis and set `CACHE_TYPE=redis`, `REDIS_URL`, `REDIS_HEALTH_ENABLED=true`.
