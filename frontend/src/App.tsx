@@ -51,6 +51,8 @@ function Workspace() {
         <Route path="/assets/:id" element={<AssetPage />} />
         <Route path="/pm" element={can.seeAnalytics ? <PmPage /> : <NotFoundPage />} />
         <Route path="/spares" element={<PartsPage />} />
+        {/* The sign-in form shows at any address while signed out, so /login has no page of its own. */}
+        <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Layout>
