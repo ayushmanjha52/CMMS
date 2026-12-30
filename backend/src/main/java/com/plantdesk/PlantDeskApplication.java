@@ -1,5 +1,6 @@
 package com.plantdesk;
 
+import com.plantdesk.startup.WakingPage;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration;
@@ -16,6 +17,13 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 public class PlantDeskApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(PlantDeskApplication.class, args);
+        WakingPage.startIfEnabled(System.getenv());
+        try {
+            SpringApplication.run(PlantDeskApplication.class, args);
+        } catch (RuntimeException e) {
+            // Its threads would otherwise keep a failed process alive, and the host would never restart it.
+            WakingPage.stop();
+            throw e;
+        }
     }
 }
