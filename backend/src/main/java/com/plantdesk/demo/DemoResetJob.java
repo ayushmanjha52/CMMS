@@ -5,12 +5,17 @@ import com.plantdesk.tenancy.TenantContext;
 import com.plantdesk.tenancy.TenantScope;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
@@ -19,14 +24,18 @@ import java.util.UUID;
  * demo admin, so whatever a visitor types stays for at most a day; reseeding also keeps the
  * "last 12 months" of breakdown history relative to today.
  *
+ * <p>The live demo sleeps when nobody is using it, so it is usually not running at 03:00.
+ * The same reset therefore also runs at startup when the demo is more than a day old.
+ *
  * <p>The wipe runs under each demo tenant's own scope, so row-level security limits it to
  * that tenant's rows: even a bug in this list cannot touch a real plant.
  */
 @Component
 @ConditionalOnProperty(name = "plantdesk.demo.enabled", havingValue = "true")
-public class DemoResetJob {
+public class DemoResetJob implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DemoResetJob.class);
+    private static final Duration MAX_AGE = Duration.ofDays(1);
 
     // Children before parents, so every foreign key is satisfied at each step.
     private static final List<String> WIPE_ORDER = List.of(
@@ -37,12 +46,35 @@ public class DemoResetJob {
     private final TransactionTemplate tx;
     private final JdbcTemplate jdbc;
     private final DemoDataSeeder seeder;
+    private final Clock clock;
 
-    public DemoResetJob(SystemLookupDao lookup, TransactionTemplate tx, JdbcTemplate jdbc, DemoDataSeeder seeder) {
+    public DemoResetJob(SystemLookupDao lookup, TransactionTemplate tx, JdbcTemplate jdbc, DemoDataSeeder seeder,
+                        Clock clock) {
         this.lookup = lookup;
         this.tx = tx;
         this.jdbc = jdbc;
         this.seeder = seeder;
+        this.clock = clock;
+    }
+
+    @Override
+    public void run(ApplicationArguments args) {
+        resetIfStale();
+    }
+
+    /** Resets the demo if its last seeding was more than a day ago. A missing demo is left to the seeder. */
+    public void resetIfStale() {
+        boolean stale = lookup.findTenantIdByCode("DEMO")
+                .map(id -> TenantContext.callAs(TenantScope.system(id), () -> tx.execute(s -> isStale(id))))
+                .orElse(false);
+        if (stale) {
+            reset();
+        }
+    }
+
+    private Boolean isStale(UUID tenantId) {
+        return jdbc.queryForObject("select created_at < ? from tenants where id = ?", Boolean.class,
+                Timestamp.from(clock.instant().minus(MAX_AGE)), tenantId);
     }
 
     @Scheduled(cron = "${plantdesk.demo.reset-cron:0 30 21 * * *}", zone = "UTC")
