@@ -5,8 +5,7 @@ import com.plantdesk.tenancy.TenantContext;
 import com.plantdesk.tenancy.TenantScope;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -32,7 +31,7 @@ import java.util.UUID;
  */
 @Component
 @ConditionalOnProperty(name = "plantdesk.demo.enabled", havingValue = "true")
-public class DemoResetJob implements ApplicationRunner {
+public class DemoResetJob implements SmartInitializingSingleton {
 
     private static final Logger log = LoggerFactory.getLogger(DemoResetJob.class);
     private static final Duration MAX_AGE = Duration.ofDays(1);
@@ -57,8 +56,9 @@ public class DemoResetJob implements ApplicationRunner {
         this.clock = clock;
     }
 
+    /** Runs before the web port opens, so nobody signs in to a demo that is about to be wiped. */
     @Override
-    public void run(ApplicationArguments args) {
+    public void afterSingletonsInstantiated() {
         resetIfStale();
     }
 
