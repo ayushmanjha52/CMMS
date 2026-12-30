@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.TestPropertySource;
 
+import java.time.Duration;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -55,5 +56,23 @@ class DemoResetIT extends AbstractIntegrationTest {
         // The old tenant is gone, and a non-demo plant was not touched.
         assertThat(lookup.allTenantIds()).doesNotContain(before).contains(otherPlant);
         assertThat(data.as(otherPlant, () -> users.count())).isEqualTo(otherBefore);
+    }
+
+    @Test
+    void startupResetsOnlyADemoOlderThanADay() {
+        resetJob.reset();
+        UUID fresh = lookup.findTenantIdByCode("DEMO").orElseThrow();
+
+        clock.advance(Duration.ofHours(23));
+        resetJob.resetIfStale();
+        assertThat(lookup.findTenantIdByCode("DEMO")).contains(fresh);
+
+        clock.advance(Duration.ofHours(2));
+        resetJob.resetIfStale();
+        assertThat(lookup.findTenantIdByCode("DEMO")).isPresent().get().isNotEqualTo(fresh);
+
+        // Leave the shared demo seeded at the real time for the other tests.
+        clock.reset();
+        resetJob.reset();
     }
 }

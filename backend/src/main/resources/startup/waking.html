@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlantDesk is starting</title>
+<style>
+  :root { color-scheme: dark }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #08080b; color: #f4f1ec;
+         font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif }
+  main { max-width: 30rem; padding: 2rem }
+  h1 { margin: 0 0 .75rem; font: 400 2.6rem/1.1 Georgia, "Times New Roman", serif }
+  p { margin: 0 0 1.75rem; color: #9a96a6 }
+  .bar { height: 3px; border-radius: 3px; background: #23232c; overflow: hidden }
+  .bar i { display: block; height: 100%; width: 100%; transform-origin: left; transform: scaleX(.04);
+           background: linear-gradient(90deg, #7b2ff7, #c026d3 30%, #ff3d7f 55%, #ff8a3d 80%, #ffd23f);
+           animation: warm 25s cubic-bezier(.2, .6, .3, 1) forwards }
+  @keyframes warm { to { transform: scaleX(.95) } }
+</style>
+</head>
+<body>
+<main>
+  <h1>PlantDesk is starting</h1>
+  <p>This demo sleeps when nobody is using it. It opens by itself in about 20 seconds.</p>
+  <div class="bar"><i></i></div>
+  <noscript><meta http-equiv="refresh" content="6"></noscript>
+</main>
+<script>
+  // Reload only once the app itself is up, so the page never lands on a half-started server.
+  setInterval(function () {
+    fetch('/actuator/health', { cache: 'no-store' })
+      .then(function (r) { if (r.ok) location.reload(); })
+      .catch(function () {});
+  }, 1500);
+</script>
+</body>
+</html>

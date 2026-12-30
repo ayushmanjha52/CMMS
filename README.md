@@ -26,7 +26,8 @@ Password for every demo account: **`plantdesk-demo`** (the login page also has o
 | `DEMO` | `admin@demo.plant` | Plant admin | Register equipment in the asset tree |
 | `DEMO` | `viewer@demo.plant` | Viewer | Read-only dashboards |
 
-The demo plants reset every night at 03:00 IST.
+The live demo runs on a free plan and sleeps when idle, so the first visit shows a short "starting" page.
+The demo plants reset every night at 03:00 IST, or on the next visit if the app was asleep.
 
 **Stack:** Java 21 · Spring Boot 3.3 · Spring Security 6 · Spring Data JPA · PostgreSQL 16 ·
 Flyway · Redis · React 18 + Vite + TypeScript + TanStack Query + Tailwind · JUnit 5 + Testcontainers.
@@ -64,7 +65,7 @@ export PLANTDESK_TEST_DB_USER=postgres PLANTDESK_TEST_DB_PASSWORD=...
 ./mvnw test
 ```
 
-70 tests. The ones that matter most:
+73 tests. The ones that matter most:
 
 | Test | Proves |
 |---|---|
@@ -78,7 +79,7 @@ export PLANTDESK_TEST_DB_USER=postgres PLANTDESK_TEST_DB_PASSWORD=...
 | `pm/PmGenerationIT` | With a hand-advanced clock: generated exactly once in the lead window, never duplicated, re-baselined on completion; hours trigger fires first on a hard-running machine; DB rejects a duplicate occurrence |
 | `analytics/ReliabilityIT` | MTBF 576.0 h, MTTR 4.8 h, availability 99.17 %, trend DEGRADING: matches the worked example in `ReliabilityCalculatorTest` |
 | `security/SecurityHardeningIT` | Every `/api` endpoint declares its roles; login is rate-limited per IP and per account; security headers present; no CORS for foreign origins; error bodies leak nothing |
-| `demo/DemoResetIT` | Demo accounts can't be deactivated; the nightly reset rebuilds the demo without touching other plants |
+| `demo/DemoResetIT` | Demo accounts can't be deactivated; the nightly reset rebuilds the demo without touching other plants; a demo older than a day is rebuilt at startup |
 
 ---
 
@@ -196,5 +197,7 @@ On Railway: create a project from this repo (it detects the Dockerfile), add a P
 | `JWT_SECRET` | 32+ random bytes, e.g. `openssl rand -base64 48` |
 | `COOKIE_SECURE` | `true` |
 | `DEMO_ENABLED` | `true` for the public demo |
+| `WAKING_PAGE` | `true` where the app sleeps when idle: shows a "starting" page until it is ready |
+| `JAVA_TOOL_OPTIONS` | on a 0.5 GB plan: `-Xmx210m -Xss512k -XX:MaxMetaspaceSize=170m -XX:ReservedCodeCacheSize=48m -XX:+UseSerialGC -XX:TieredStopAtLevel=1` |
 
 Optional: add Redis and set `CACHE_TYPE=redis`, `REDIS_URL`, `REDIS_HEALTH_ENABLED=true`.
